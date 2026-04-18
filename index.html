@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rapid Trading Agent</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div id="toast-container"></div>
+
+    <div class="app-shell p-4 sm:p-6 lg:p-8">
+      <main class="mx-auto max-w-7xl bg-surface-container-low rounded-sm p-4 sm:p-6 overflow-hidden">
+        <div id="agent-panel" class="panel-content">
+          <div class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-8">
+              <h1 class="font-headline text-3xl font-extrabold tracking-tighter text-on-surface">Agent</h1>
+              <div class="inline-flex items-center bg-surface-container-high rounded-sm p-1 border border-outline-variant/10 max-w-full overflow-x-auto md:overflow-visible">
+                <button class="flex items-center gap-1.5 px-3 py-1.5 hover:bg-primary/10 text-primary transition-all rounded-sm group shrink-0" id="agent-start-button" type="button">
+                  <span class="material-symbols-outlined text-[18px]" style='font-variation-settings: "FILL" 1;'>play_arrow</span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest">Start</span>
+                </button>
+                <div class="w-px h-4 bg-outline-variant/20 mx-1 shrink-0"></div>
+                <button class="flex items-center gap-1.5 px-3 py-1.5 hover:bg-on-surface/5 text-on-surface-variant transition-all rounded-sm group shrink-0" id="agent-pause-button" type="button">
+                  <span class="material-symbols-outlined text-[18px]">pause</span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest">Pause</span>
+                </button>
+                <div class="w-px h-4 bg-outline-variant/20 mx-1 shrink-0"></div>
+                <button class="flex items-center gap-1.5 px-3 py-1.5 hover:bg-error/10 text-error transition-all rounded-sm group shrink-0" id="agent-stop-button" type="button">
+                  <span class="material-symbols-outlined text-[18px]" style='font-variation-settings: "FILL" 1;'>stop</span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest">Stop</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center bg-surface-container-high rounded-sm p-1 border border-outline-variant/10">
+              <div class="flex items-center gap-1.5 px-3 py-1.5 text-primary" id="agent-status">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse" id="agent-status-dot"></span>
+                <span class="text-[10px] font-bold uppercase tracking-widest" id="agent-status-text">LIVE</span>
+              </div>
+              <div class="w-px h-4 bg-outline-variant/20 mx-1"></div>
+              <div class="flex items-center gap-1.5 px-3 py-1.5 text-on-surface-variant transition-all rounded-sm">
+                <span class="material-symbols-outlined text-[18px]">bolt</span>
+                <span class="text-[10px] font-bold uppercase tracking-widest" id="agent-latency-value">LATENCY: --</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+            <div class="md:col-span-8 flex flex-col gap-6">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-surface-container-high p-4 rounded-sm border-l-2 border-primary">
+                  <div class="text-[9px] font-bold uppercase tracking-[0.1em] text-on-surface-variant mb-1">P/L</div>
+                  <div class="text-xl font-headline font-extrabold text-primary tracking-tighter" id="agent-summary-pl">--</div>
+                  <div class="text-[9px] text-primary/70 font-bold flex items-center mt-1">
+                    <span class="material-symbols-outlined text-xs" id="agent-summary-pl-change-icon">trending_flat</span><span id="agent-summary-pl-change">--</span>
+                  </div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-sm">
+                  <div class="text-[9px] font-bold uppercase tracking-[0.1em] text-on-surface-variant mb-1">Win Rate</div>
+                  <div class="text-xl font-headline font-extrabold text-on-surface tracking-tighter" id="agent-summary-win-rate">--</div>
+                  <div class="w-full bg-surface-variant h-1 rounded-full mt-2 overflow-hidden">
+                    <div class="bg-primary h-full w-0" id="agent-summary-win-rate-bar"></div>
+                  </div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-sm">
+                  <div class="text-[9px] font-bold uppercase tracking-[0.1em] text-on-surface-variant mb-1">Trades</div>
+                  <div class="text-xl font-headline font-extrabold text-on-surface tracking-tighter" id="agent-summary-trades">--</div>
+                  <div class="text-[9px] text-on-surface-variant/60 font-medium mt-1 uppercase" id="agent-summary-trades-day">--/DAY</div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-sm">
+                  <div class="text-[9px] font-bold uppercase tracking-[0.1em] text-on-surface-variant mb-1">Active</div>
+                  <div class="text-xl font-headline font-extrabold bg-primary-fixed-dim tracking-tighter" id="agent-summary-active">--</div>
+                  <div class="flex items-center gap-1 mt-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-outline-variant/40"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-outline-variant/40"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-outline-variant/40"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-surface-container-high p-6 rounded-sm relative overflow-hidden flex flex-col h-full border border-outline-variant/10">
+                <div class="flex justify-between items-center mb-6">
+                  <h3 class="font-headline font-bold text-sm uppercase tracking-widest text-on-surface">Agent Configuration</h3>
+                  <button id="agent-config-settings-toggle" type="button" aria-label="Position mode settings" class="flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">tune</span>
+                  </button>
+                </div>
+                <div id="agent-config-settings-panel" class="hidden absolute right-6 top-16 z-20 w-[260px] bg-surface-container-lowest border border-outline-variant/15 rounded-sm px-3 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.28)]">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <label class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant/60">Position Mode</label>
+                    <span class="text-[8px] font-bold uppercase tracking-widest text-primary/70">Margin</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 p-1 rounded-sm bg-surface-container border border-outline-variant/10">
+                    <button id="margin-cross-btn" type="button" class="px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-sm bg-primary text-on-primary">Cross</button>
+                    <button id="margin-isolated-btn" type="button" class="px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/30 transition-colors">Isolated</button>
+                  </div>
+                  <p id="margin-mode-hint" class="text-[9px] text-on-surface-variant/70 font-medium mt-2">Shared balance across all positions</p>
+                </div>
+                <div class="flex flex-col gap-6 flex-1">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                    <div class="space-y-3">
+                      <div class="flex justify-between items-center">
+                        <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Buy threshold (%)</label>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm" id="buy-threshold-value">1.20%</span>
+                      </div>
+                      <div class="relative pt-1">
+                        <input class="cursor-pointer" data-format="percent2" data-output="#buy-threshold-value" id="buy-threshold-slider" max="10" min="0" step="0.05" type="range" value="1.20"/>
+                        <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                          <span>Tight</span><span>Loose</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="space-y-3">
+                      <div class="flex justify-between items-center">
+                        <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Sell threshold (%)</label>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm" id="sell-threshold-value">2.80%</span>
+                      </div>
+                      <div class="relative pt-1">
+                        <input class="cursor-pointer" data-format="percent2" data-output="#sell-threshold-value" id="sell-threshold-slider" max="10" min="0" step="0.1" type="range" value="2.80"/>
+                        <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                          <span>Tight</span><span>Loose</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="space-y-3">
+                      <div class="flex justify-between items-center">
+                        <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Max trade size</label>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm" id="max-trade-size-value">250</span>
+                      </div>
+                      <div class="relative pt-1">
+                        <input class="cursor-pointer" data-format="integer" data-output="#max-trade-size-value" id="max-trade-size-slider" max="1000" min="1" step="1" type="range" value="250"/>
+                        <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                          <span>1</span><span>1000</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="space-y-3">
+                      <div class="flex justify-between items-center">
+                        <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Max daily trades</label>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm" id="max-daily-trades-value">12</span>
+                      </div>
+                      <div class="relative pt-1">
+                        <input class="cursor-pointer" data-format="integer" data-output="#max-daily-trades-value" id="max-daily-trades-slider" max="25" min="1" step="1" type="range" value="12"/>
+                        <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                          <span>1</span><span>25</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-2">
+                    <div class="space-y-2">
+                      <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Strategy</label>
+                      <div class="relative">
+                        <select class="w-full bg-surface-container-lowest bg-none border border-outline-variant/20 rounded-sm px-3 py-2 text-sm font-bold text-on-surface focus:border-primary focus:ring-0 transition-colors appearance-none cursor-pointer pr-8" id="strategy-select">
+                          <option selected>Momentum Breakout</option>
+                          <option>Mean Reversion</option>
+                          <option>Trend Following</option>
+                        </select>
+                        <button aria-label="Open strategy options" class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-on-surface-variant/50 hover:text-on-surface transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary" id="strategy-select-trigger" type="button">
+                          <span class="material-symbols-outlined text-[16px] leading-none">expand_more</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="space-y-3 pt-1">
+                      <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                          <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Leverage Per Trade</label>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm min-w-[40px] text-center" id="leverage-value">5x</span>
+                      </div>
+                      <div class="relative pt-1">
+                        <input class="cursor-pointer" id="leverage-slider" max="50" min="1" step="1" type="range" value="5"/>
+                        <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                          <span>1x Min</span><span>50x Max</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button class="w-full bg-primary hover:bg-primary-fixed-dim text-on-primary font-bold py-3 rounded-sm uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 mt-4" id="update-config-button" type="button">
+                    <span class="material-symbols-outlined text-sm">sync_alt</span>
+                    Update Configuration
+                  </button>
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-primary/70 mt-2 hidden" id="config-status">Configuration updated</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 flex flex-col gap-6">
+              <div id="live-trading-metrics-card" class="bg-surface-container-high p-4 rounded-sm flex flex-col h-fit border border-outline-variant/10">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-headline font-bold text-[9px] uppercase tracking-widest text-on-surface">Live Trading Metrics</h3>
+                  <div class="flex items-center gap-1.5 text-primary">
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                    <span class="text-[8px] font-bold uppercase tracking-widest">Live</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                  <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-sm px-2 py-2">
+                    <div class="text-[8px] uppercase tracking-widest font-bold text-on-surface-variant/60">Net P/L</div>
+                    <div class="text-xs font-mono font-bold text-on-surface-variant" id="live-net-pl">--</div>
+                  </div>
+                  <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-sm px-2 py-2">
+                    <div class="text-[8px] uppercase tracking-widest font-bold text-on-surface-variant/60">Unrealized</div>
+                    <div class="text-xs font-mono font-bold text-on-surface-variant" id="live-unrealized">--</div>
+                  </div>
+                  <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-sm px-2 py-2">
+                    <div class="text-[8px] uppercase tracking-widest font-bold text-on-surface-variant/60">Exposure</div>
+                    <div class="text-xs font-mono font-bold text-on-surface-variant" id="live-exposure">--</div>
+                  </div>
+                  <div class="bg-surface-container-lowest border border-outline-variant/10 rounded-sm px-2 py-2">
+                    <div class="text-[8px] uppercase tracking-widest font-bold text-on-surface-variant/60">Fill Rate</div>
+                    <div class="text-xs font-mono font-bold text-on-surface-variant" id="live-fill-rate">--</div>
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between items-center text-[9px]">
+                    <span class="text-on-surface-variant font-medium">Orders / Min</span>
+                    <span class="font-mono font-bold text-on-surface-variant" id="live-orders-min">--</span>
+                  </div>
+                  <div class="flex justify-between items-center text-[9px]">
+                    <span class="text-on-surface-variant font-medium">Slippage</span>
+                    <span class="font-mono font-bold text-on-surface-variant" id="live-slippage">--</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-surface-container-high p-6 rounded-sm flex flex-col h-full border border-outline-variant/10">
+                <div class="flex items-center gap-2 mb-6">
+                  <span class="material-symbols-outlined text-on-surface text-base">shield</span>
+                  <h3 class="font-headline font-bold text-[10px] uppercase tracking-widest text-on-surface">Risk Management</h3>
+                </div>
+                <div class="space-y-6 flex-1 flex flex-col">
+                  <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                      <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60">Risk Per Trade</label>
+                      <span class="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-sm" id="risk-per-trade-value">2.5%</span>
+                    </div>
+                    <div class="relative pt-1">
+                      <input class="cursor-pointer" data-format="percent1" data-output="#risk-per-trade-value" id="risk-per-trade-slider" max="10" min="1" step="0.1" type="range" value="2.5"/>
+                      <div class="flex justify-between text-[8px] font-bold uppercase tracking-tighter text-on-surface-variant/40 mt-1">
+                        <span>Cons. (1%)</span><span>Aggr. (10%)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                      <label class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant/60">Stop Loss</label>
+                      <div class="relative">
+                        <input class="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-sm px-3 py-2 text-sm font-mono text-on-surface focus:border-primary focus:ring-0 transition-colors" id="stop-loss-input" max="100" min="0.1" step="0.1" type="number" value="1.50"/>
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-on-surface-variant/40">%</span>
+                      </div>
+                    </div>
+                    <div class="space-y-2">
+                      <label class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant/60">Take Profit</label>
+                      <div class="relative">
+                        <input class="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-sm px-3 py-2 text-sm font-mono text-on-surface focus:border-primary focus:ring-0 transition-colors" id="take-profit-input" max="100" min="0.1" step="0.1" type="number" value="4.50"/>
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-on-surface-variant/40">%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-auto">
+                    <button class="w-full bg-primary hover:bg-primary-fixed-dim text-on-primary font-bold py-3 rounded-sm uppercase tracking-widest text-xs transition-all flex items-center justify-center gap-2 mt-4" id="risk-update-button" type="button">
+                      <span class="material-symbols-outlined text-sm">shield_with_heart</span>
+                      Update
+                    </button>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-primary/70 mt-2 hidden" id="risk-status">Risk settings updated</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-8 bg-surface-container-lowest p-6 rounded-sm border border-outline-variant/10 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center mb-6">
+                  <h3 class="font-headline font-bold text-sm uppercase tracking-widest text-on-surface">Current Open Positions</h3>
+                  <span class="text-[10px] font-mono text-on-surface-variant/50" id="agent-positions-updated">UPDATED: --</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left">
+                    <thead>
+                      <tr class="text-[10px] uppercase tracking-widest text-on-surface-variant/50 font-bold border-b border-outline-variant/10">
+                        <th class="pb-3 px-2">Asset</th>
+                        <th class="pb-3 px-2">Type</th>
+                        <th class="pb-3 px-2">Entry Price</th>
+                        <th class="pb-3 px-2 text-right">P/L (USD)</th>
+                        <th class="pb-3 px-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-xs font-medium divide-y divide-outline-variant/5" id="agent-open-positions-body">
+                      <tr>
+                        <td class="py-8 px-2 text-center text-on-surface-variant/50 font-semibold tracking-wide" colspan="5">No open positions</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 bg-surface-container-lowest p-6 rounded-sm border border-outline-variant/10 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center mb-6">
+                  <h3 class="font-headline font-bold text-sm uppercase tracking-widest text-on-surface">Recent Orders</h3>
+                  <a class="text-[10px] font-bold text-primary/60 hover:text-primary" href="#">VIEW ALL</a>
+                </div>
+                <div class="space-y-4" id="agent-recent-orders-list">
+                  <div class="text-[10px] text-on-surface-variant/50 font-semibold tracking-wide py-4">No recent orders</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module">
+      import { initAgent } from "./agent.js";
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function bindClick(id, fn) {
+        const el = byId(id);
+        if (el) {
+          el.addEventListener("click", fn);
+        }
+      }
+
+      function showToast(message, kind) {
+        const host = byId("toast-container");
+        if (!host) return;
+
+        const toast = document.createElement("div");
+        toast.className = "toast" + (kind === "error" ? " error" : "");
+        toast.textContent = String(message || "Updated");
+        host.appendChild(toast);
+
+        window.setTimeout(function () {
+          toast.remove();
+        }, 1800);
+      }
+
+      initAgent({ byId, bindClick, showToast });
+    </script>
+  </body>
+</html>
